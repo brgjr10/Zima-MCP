@@ -2,7 +2,7 @@
 
 Zima Terminal MCP — MCP server providing SSH terminal access to ZimaOS.
 
-<img width="697" height="462" alt="image" src="https://github.com/user-attachments/assets/79b56c19-ee06-40c3-9d17-f862cd108060" />
+<img width="1280" height="640" alt="image" src="https://github.com/user-attachments/assets/320b91ce-f93e-4bd5-988b-400dd20e1248" />
 
 ## Stack
 
