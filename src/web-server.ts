@@ -1,6 +1,7 @@
 import express from "express";
 import { SSHSessionManager } from "./ssh-manager.js";
 import { toolDefinitions } from "./tools.js";
+import { logger } from "./logger.js";
 
 const app = express();
 app.use(express.json({ limit: "10mb" }));
@@ -36,7 +37,7 @@ app.get("/sse", (req, res) => {
   res.flushHeaders?.();
 
   sessions.set(sessionId, res);
-  console.log(`SSE connected: ${sessionId}`);
+  logger.debug(`SSE connected: ${sessionId}`);
   res.write(`event: endpoint\ndata: /messages?sessionId=${sessionId}\n\n`);
 
   const keepAlive = setInterval(() => {
@@ -48,7 +49,7 @@ app.get("/sse", (req, res) => {
   }, 5000);
 
   req.on("close", () => {
-    console.log(`SSE closed: ${sessionId}`);
+    logger.debug(`SSE closed: ${sessionId}`);
     clearInterval(keepAlive);
     sessions.delete(sessionId);
   });
@@ -64,19 +65,19 @@ app.post("/messages", async (req, res) => {
 
   try {
     const message = req.body as Record<string, unknown>;
-    console.log(`MSG ${sessionId}: ${message.method}`);
+    logger.debug(`MSG ${sessionId}: ${message.method}`);
     const response = await processMCPMessage(message);
     const sessionRes = sessions.get(sessionId);
     if (sessionRes && !sessionRes.writableEnded) {
       sessionRes.write(`data: ${JSON.stringify(response)}\n\n`);
-      console.log(`RES ${sessionId}: sent response`);
+      logger.debug(`RES ${sessionId}: sent response`);
     } else {
-      console.log(`RES ${sessionId}: session not found or ended`);
+      logger.debug(`RES ${sessionId}: session not found or ended`);
     }
     res.writeHead(202, { "Content-Type": "application/json" });
     res.end(JSON.stringify({ jsonrpc: "2.0", result: {} }));
   } catch (err) {
-    console.error(`ERR ${sessionId}:`, (err as Error).message);
+    logger.error(`ERR ${sessionId}:`, (err as Error).message);
     res.writeHead(500);
     res.end(JSON.stringify({ error: (err as Error).message }));
   }
@@ -194,5 +195,5 @@ app.get("/health", (_req, res) => {
 
 const PORT = parseInt(process.env.PORT || "9761");
 app.listen(PORT, "0.0.0.0", () => {
-  console.log(`Zima SSH Terminal MCP server listening on :${PORT}`);
+  logger.info(`Zima SSH Terminal MCP server listening on :${PORT}`);
 });
